@@ -29,6 +29,7 @@ function Get-CommandVersion([string]$CommandName) {
 $detected = [System.Collections.Generic.List[string]]::new()
 $npmAgents = [System.Collections.Generic.List[string]]::new()
 $needsNpmHelper = $false
+$openCodeVerifyMode = ""
 
 # Context Mode v2 requires Node.js >= 24.15.0. Windows shell tools also require Git for Windows.
 $nodeReady = $false
@@ -108,10 +109,10 @@ if (Has-Command "opencode") {
 
   if ($openCodeMajor -ge 2) {
     Run-Step "Install Context Mode in OpenCode 2.x" { opencode plugin add context-mode } | Out-Null
-    $script:openCodeVerifyArgs = @("mcp", "list", "--standalone")
+    $openCodeVerifyMode = "standalone"
   } elseif ($openCodeMajor -eq 1 -and $openCodeMinor -eq 19) {
     Run-Step "Install Context Mode in OpenCode 1.19" { opencode plugin context-mode --global } | Out-Null
-    $script:openCodeVerifyArgs = @("mcp", "list", "--pure")
+    $openCodeVerifyMode = "pure"
   } else {
     Write-Warning "OpenCode version '$openCodeVersion' is not covered by the upstream install instructions (2.x or 1.19). No version-specific install command was run."
   }
@@ -170,8 +171,10 @@ if ($detected.Count -eq 0) {
     }
   }
 
-  if ($detected.Contains("OpenCode") -and $script:openCodeVerifyArgs) {
-    Run-Step "Verify Context Mode in OpenCode" { & opencode @script:openCodeVerifyArgs } | Out-Null
+  if ($detected.Contains("OpenCode") -and $openCodeVerifyMode -eq "standalone") {
+    Run-Step "Verify Context Mode in OpenCode 2.x" { opencode mcp list --standalone } | Out-Null
+  } elseif ($detected.Contains("OpenCode") -and $openCodeVerifyMode -eq "pure") {
+    Run-Step "Verify Context Mode in OpenCode 1.19" { opencode mcp list --pure } | Out-Null
   }
 
   Write-Host "Restart each configured agent after installation or update."
