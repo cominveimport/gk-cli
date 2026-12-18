@@ -1,61 +1,91 @@
-# Multi-agent CLI setup (Context Mode)
+# Multi-agent CLI setup (Context Mode v2)
 
-This directory installs the **official local Context Mode OSS plugin** for supported coding-agent CLIs detected on your Windows machine. It does not install software on GitHub-hosted infrastructure, grant model subscriptions, or create API keys.
+This folder contains a Windows PowerShell installer for the official, local Context Mode plugin across supported coding-agent CLIs. It does not install software on GitHub-hosted infrastructure, create API keys, grant model subscriptions, or copy credentials.
 
 - Upstream project: https://github.com/mksglu/context-mode
-- Official install guide: https://github.com/mksglu/context-mode/blob/main/install.md
+- Current install guide: https://github.com/mksglu/context-mode/blob/main/docs/install/README.md
 
-## Windows setup
+## Requirements
 
-1. Install the agent CLIs you want to use (for example, OpenCode and Codex).
-2. Open PowerShell at the root of this repository.
-3. Run:
+- Windows 10/11 with PowerShell.
+- Node.js **24.15.0 or later**.
+- Git for Windows (Git Bash is required by Context Mode shell tools).
+- At least one supported agent CLI installed and available on `PATH`.
+
+Check prerequisites first:
+
+```powershell
+node --version
+npm --version
+git --version
+```
+
+## Install
+
+From the root of this repository, run:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 .\multi-ai-cli\install-context-mode.ps1
 ```
 
-The script detects installed agent commands, selects the documented OpenCode install path by major version, installs the Context Mode npm helper where required, configures Codex/OpenCode hooks, and runs the available doctor checks. Review the script before running it.
+The script detects installed agents, uses their native install commands, applies the npm setup only to agents that need it, and runs available diagnostics. It does not install or update the agent CLIs themselves. Review the script before running it.
 
 ## Supported agents
 
-| Agent | Setup performed by the script |
+| Agent | Installation route |
 |---|---|
-| Claude Code | Context Mode marketplace + plugin |
-| Codex CLI | Marketplace + plugin; npm helper; trusted hooks via `context-mode setup --agents codex` |
-| OpenCode 1.x (including 1.19) | `opencode plugin context-mode --global`; npm helper and agent setup |
-| OpenCode 2.x | `opencode plugin add context-mode`; npm helper and agent setup |
-| Gemini CLI | Context Mode extension |
-| Qwen Code | Context Mode extension |
-| Pi | npm plugin |
-| OMP | plugin |
-| ZCode | marketplace + plugin |
+| Claude Code | Native Context Mode marketplace/plugin |
+| Codex CLI | Native marketplace/plugin + npm helper + trusted hook setup |
+| OpenCode 2.x | Native plugin command; plugin owns its hooks |
+| OpenCode 1.19 | Legacy documented global plugin command |
+| Gemini CLI | Native extension |
+| Qwen Code | Native extension |
+| Pi | Native npm plugin |
+| OMP | Native plugin |
 | GitHub Copilot CLI | npm helper + agent setup |
 | Kiro | npm helper + agent setup |
 | VS Code Copilot | npm helper + agent setup |
+| ZCode | Native marketplace/plugin |
+
+OpenCode versions outside the upstream-documented routes (2.x and 1.19) are detected but skipped rather than receiving a guessed command.
 
 ## Verify
 
-For Codex:
+Codex:
 
 ```powershell
 context-mode doctor --agents codex
+codex plugin list
 codex mcp list
 ```
 
-For OpenCode:
+OpenCode 2.x:
 
 ```powershell
-context-mode doctor --agents opencode
+opencode mcp list --standalone
 ```
 
-Restart the agents after setup. Codex may ask you to trust/approve the Context Mode hooks. OpenCode's documented install command differs between 1.x and 2.x; do not interchange them.
+OpenCode 1.19:
+
+```powershell
+opencode mcp list --pure
+```
+
+For the other supported agents, use:
+
+```powershell
+context-mode doctor
+```
+
+Restart each agent after installation or update. In Codex, approve/trust the Context Mode hooks when prompted. Inside supported agents, run `/ctx-doctor` for the in-agent diagnostic.
 
 ## Security and scope
 
-- This is the local open-source plugin, not the separate Private AI Gateway.
+- This installs the open-source local plugin, not the separate hosted Context Mode Gateway.
 - Do not run `npx @context-mode/cli` for this setup.
-- Never commit API keys, tokens, credentials, local agent settings, or generated indexes.
-- The script runs on the Windows PC where it is launched. Committing these files to GitHub does not install anything on that PC.
-- The upstream guide documents backups for setup changes; inspect prompts and doctor output before relying on the installation.
+- Never commit API keys, access tokens, credentials, local agent settings, or generated indexes.
+- The installer does not read, export, or modify login tokens.
+- The installer runs on the Windows machine where it is launched. A GitHub commit does not install anything on that machine.
+- Context Mode setup backs up files it changes under its own backup directory. Do not delete `~/.context-mode`; it can contain indexes and backups.
+- Inspect prompts and diagnostic output before trusting new hooks.
