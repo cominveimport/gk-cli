@@ -48,14 +48,7 @@ if (Has-Command "node") {
   Write-Warning "Node.js was not found. Context Mode v2 requires Node.js 24.15.0 or later."
 }
 
-$gitBashReady = $false
-if (Has-Command "git") {
-  $gitBash = (& git --exec-path 2>$null | Select-Object -First 1)
-  if ($gitBash) {
-    $candidate = Join-Path (Split-Path $gitBash -Parent) "bin\bash.exe"
-    $gitBashReady = (Test-Path $candidate)
-  }
-}
+$gitBashReady = (Has-Command "git") -and (Has-Command "bash")
 if (-not $gitBashReady) {
   Write-Warning "Git for Windows with Git Bash was not detected. Context Mode shell tools may fail on Windows."
 }
